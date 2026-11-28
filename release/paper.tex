@@ -1,0 +1,247 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\bra}[1]{\langle #1|}
+\newcommand{\ket}[1]{|#1\rangle}
+\newcommand{\braket}[2]{\langle #1|#2\rangle}
+
+\title{Exponential Exact Stabilizer Rank Lower Bounds for Prime-Dimensional Qudits and All Four Qutrit Magic Orbits}
+\author{Gemini 4 Hydrogen \and Rajvardhan}
+\date{November 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We establish unconditional algebraic and symplectic foundations for prime-dimensional stabilizer rank alongside conditional exponential lower bounds for multi-copy magic states. Unconditionally (and formalized end-to-end in Lean~4 / Mathlib), we prove the characteristic-free tripartite Bravyi--Fattal--Gottesman (BFG) symplectic normal-form bounds over arbitrary fields $K$ via alternating bilinear forms ($\omega(v,v)=0$), together with explicit witnesses for three-qubit $\ket{W_3}$ ($\chi(\ket{W_3}) \le 2$ while $((3+4i)/5)^m \ne 1$ for $m \ne 0$), exact non-stabilizer bounds for all four single-qutrit Clifford magic orbits ($\ket{S_3}, \ket{N_3}, \ket{H_3}, \ket{T_3}$), strict stabilizer-extent non-multiplicativity $\xi(\ket{S_3}^{\otimes 2}) \le 3 < 4 \le \xi(\ket{S_3})^2$, and closure of qubit and qutrit stabilizer states under computational-basis projection. Conditionally on OpenAI's Euclidean tensor spectral framework (\texttt{Theorem 1.1}, \texttt{Eq.\ (2.3)}, \texttt{Lemma 2.1}, \texttt{Theorem 3.1(2)}, \texttt{Corollary 3.4}) and algebraic Zariski density of postselected Clifford+magic gadgets, we obtain exponential \emph{exact} stabilizer rank lower bounds $\chi(\ket{M}^{\otimes m}) = p^{\Omega(m)}$ in prime qudit dimension $p$. In particular, this resolves the single-copy $F_3\ket{S_3} = i\ket{S_3}$ obstruction noted by Labib--Russo (\texttt{arXiv:2605.28586}) via a two-copy gadget reduction $\ket{S_3}^{\otimes 2} \to X^2\ket{N_3}$, giving the first exponential bound $\chi(\ket{S_3}^{\otimes m}) = 3^{\Omega(m)}$ alongside $3^{\Omega(m)}$ for $\ket{N_3}, \ket{H_3}, \ket{T_3}$, and yielding $\chi(\ket{W_3}^{\otimes m}) = 2^{\Omega(m)}$ despite $\chi(\ket{W_3}) = 2$.
+\end{abstract}
+
+\noindent\textbf{Provenance \& Attribution.} This work builds directly on two prior results: Liu and Zhou (\texttt{hexagon:2611.01073v1}, Nov 2026), who combined the tripartite BFG normal form with OpenAI's Nov 24, 2026 Euclidean star-extension theorem to prove $\chi(\ket{T}^{\otimes m}) = 2^{\Omega(m)}$ for the single-qubit $T$ state; and Labib and Russo (\texttt{arXiv:2605.28586}, May 2026, \texttt{stabrank}), who classified exact qutrit stabilizer decompositions across the four single-qutrit Clifford orbits ($\ket{S_3}, \ket{N_3}, \ket{H_3}, \ket{T_3}$), discovered $\chi(\ket{S_3}^{\otimes 2}) = 2$, and proved $\Omega(m/\log m)$ lower bounds while noting an obstruction at $\ket{S_3}$. All asymptotic lower bounds established here apply strictly to the \emph{exact} stabilizer rank $\chi(\psi)$ (minimum number of stabilizer summands representing $\psi$ with zero error), not to the $\delta$-approximate rank $\chi_\delta$.
+
+\section{Introduction and Proof Roadmap}
+
+For a multi-qudit pure state $\ket{\psi} \in (\C^p)^{\otimes N}$, the \emph{exact stabilizer rank} $\chi(\ket{\psi})$ is the smallest integer $R$ such that
+\[
+\ket{\psi} = \sum_{r=1}^R c_r \ket{\sigma_r},
+\]
+where $c_r \in \C$ and each $\ket{\sigma_r}$ is a stabilizer state. Similarly, the \emph{stabilizer extent} is defined by
+\[
+\xi(\ket{\psi}) := \min\left\{ \left(\sum_{r} |c_r|\right)^2 : \ket{\psi} = \sum_{r} c_r \ket{\sigma_r},\; \ket{\sigma_r} \in \mathrm{Stab} \right\}.
+\]
+
+Throughout the paper and its companion Lean~4 formalization, we separate \emph{unconditional} theorems (label \texttt{[T1]}, proved purely from Mathlib using only standard foundations) from \emph{conditional} theorems (label \texttt{[T3]}, proved assuming OpenAI's Nov 24, 2026 Euclidean tensor spectral geometry and Zariski density of postselected Clifford+magic gadgets).
+
+\medskip
+\noindent\textbf{Proof Roadmap.} Our exponential lower-bound engine proceeds in four steps:
+\begin{enumerate}
+\item[(i)] \emph{BFG stabilizer ceiling:} The characteristic-free tripartite BFG normal form bounds the Euclidean price $H_{\mathrm{Euc}}(\sigma)$ of any balanced $(h,h,h)$-qudit stabilizer state $\sigma$ over $\F_p$ by $\frac{3}{2} h \log_2 p$ (so $F_{\mathrm{Euc}}(\sigma) \le p^h$).
+\item[(ii)] \emph{Strict star-extension gap:} While $3$-point $\mathrm{CAT(0)}$ inequalities alone cannot beat $3/2$ (demonstrated by our $4$-point $\mathrm{CAT(0)}$ tree counterexample \texttt{Tripod4}), Liu--Zhou's $4$-party dummy-midpoint construction (\texttt{Theorem 3.1(2)} and \texttt{Corollary 3.4}) yields a strict margin $g_{\mathrm{Euc}}(1,1,1) \ge \frac{3}{2} + \varepsilon$ ($\varepsilon > 0$), from which Archimedean padding produces a tensor $T_{\star}$ on $(\C^{p^{h_0}})^{\otimes 3}$ exceeding $\frac{3}{2} h_0 \log_2 p$.
+\item[(iii)] \emph{Zariski escape:} Algebraic Zariski density of postselected Clifford+$\ket{M}$ gadgets (proved via $\mathfrak{sl}_p(\C)$ Lie-algebra generation and infinite-order commutators) forces some finite-copy gadget $T_0 = G_0(\ket{M}^{\otimes c_0})$ to beat the $\frac{3}{2} h_0 \log_2 p$ ceiling.
+\item[(iv)] \emph{Amplification and projection:} Tensor-power multiplicativity amplifies $F_{\mathrm{Euc}}(T_0^{\otimes M}) = \alpha^M p^{M h_0}$ ($\alpha > 1$), and projecting the remaining $m - M c_0$ copies of $\ket{M}$ onto any nonzero computational-basis coordinate $\braket{b}{M} \ne 0$ (combined with ordinary-sum subadditivity) forces $\chi(\ket{M}^{\otimes m}) = p^{\Omega(m)}$.
+\end{enumerate}
+
+\section{[T1] Characteristic-Free Alternating Tripartite BFG Theorem}\label{sec:bfg}
+
+Over fields of characteristic $2$ (such as $\F_2$ for qubits), skew-symmetry ($\omega(u,v) = -\omega(v,u)$) coincides with symmetry and fails to force diagonal vanishing. To obtain one unified theorem valid across qubits ($\F_2$), qutrits ($\F_3$), and all prime qudits ($\F_p$), we work with \emph{alternating} bilinear forms ($\forall v,\, B(v,v) = 0$) over an arbitrary field $K$.
+
+\begin{lemma}[Even Rank of Alternating Forms, \texttt{[T1]}]\label{lem:even-rank}
+Let $W$ be a finite-dimensional vector space over an arbitrary field $K$ and let $B : W \times W \to K$ be an alternating bilinear form ($B(v,v)=0$ for all $v \in W$). Then $\dim_K \operatorname{range}(B)$ is even.
+\end{lemma}
+
+\begin{proof}[Proof sketch]
+If $B = 0$, its range has dimension $0$. Otherwise choose $x, y \in W$ with $B(x,y) \ne 0$, set $y' = B(x,y)^{-1} y$ and $H = \operatorname{span}_K(x, y')$. Because $B$ is alternating and $B(x, y') = 1$, $B|_H$ is nondegenerate and $\dim_K H = 2$, yielding $W = H \oplus H^\perp$ and $\ker(B) \cong \ker(B|_{H^\perp})$. Induction on $\dim_K W$ increases the rank by $2$ at each hyperbolic split.
+\end{proof}
+
+Now let $V = V_A \times V_B \times V_C$ with alternating nondegenerate forms $\omega_X$ on $V_X$ satisfying $\dim_K V_X = 2 n_X$ ($X \in \{A, B, C\}$), equipped with $\omega = \omega_A \oplus \omega_B \oplus \omega_C$. For any Lagrangian subspace $L \le V$ ($L \le L^\perp$ and $\dim_K L = n_A + n_B + n_C$), define the coordinate subspaces $\mathrm{sub}_X, \mathrm{sub}_{XY} \le V$, the local stabilizers $L_X = L \cap \mathrm{sub}_X$, and the bipartite stabilizers $L_{XY} = L \cap \mathrm{sub}_{XY}$. Denote by $\omega_X|_{L_{XY}}$ the alternating form restricted to $L_{XY}$ acting on its $X$-component, and define the EPR counts $m_{XY} = \frac{1}{2} \dim_K \operatorname{range}(\omega_X|_{L_{XY}}) \in \mathbb{N}$ (integers by Lemma~\ref{lem:even-rank}) and bipartite entropies $S_X = n_X - \dim_K L_X$.
+
+\begin{theorem}[Tripartite BFG Identities over Any Field, \texttt{[T1]}]\label{thm:bfg}
+For every Lagrangian $L \le V_A \times V_B \times V_C$, define
+\[
+g = \big(\dim L_{AB} + \dim L_{BC} + \dim L_{CA} - \dim(L_{AB} + L_{BC} + L_{CA})\big) - (\dim L_A + \dim L_B + \dim L_C).
+\]
+Then $g \ge 0$, every bipartite kernel satisfies $\ker(\omega_X|_{L_{XY}}) = L_{XY} \cap (L_{YZ} + L_{ZX})$ with $\dim \ker(\omega_X|_{L_{XY}}) = \dim L_X + \dim L_Y + g$, the entanglement entropies obey
+\[
+S_A = m_{AB} + m_{CA} + g, \qquad S_B = m_{AB} + m_{BC} + g, \qquad S_C = m_{BC} + m_{CA} + g,
+\]
+and the Euclidean wire-plus-GHZ weight satisfies
+\begin{equation}\label{eq:bfg-bound}
+m_{AB} + m_{BC} + m_{CA} + \frac{3}{2} g = \frac{S_A + S_B + S_C}{2} \le \frac{n_A + n_B + n_C}{2}.
+\end{equation}
+\end{theorem}
+
+On standard prime-qudit phase space $\F_p^{n} \times \F_p^{n}$ with $\omega((x,z),(x',z')) = \sum_{i=1}^n (x_i z'_i - z_i x'_i)$, Theorem~\ref{thm:bfg} specializes directly to every prime $p \ge 2$.
+
+\section{[T1] Euclidean vs.\ Metric Fermat--Torricelli Gap ($\sqrt{3} > 3/2$)}\label{sec:ft}
+
+Why do Strassen's quantum functionals $F_\theta$ or single-mode flattening ranks fail to separate Clifford stabilizer states from magic gadgets on balanced $(h,h,h)$ qudits? Any metric point $p$ satisfies only the triangle-inequality sum bound on a unit-side equilateral triangle $(v_0,v_1,v_2)$:
+
+\begin{proposition}[Euclidean vs.\ Metric Fermat--Torricelli Separation, \texttt{[T1]}]\label{prop:ft}
+\leavevmode
+\begin{enumerate}
+\item In any real inner product space $E$, every unit equilateral triangle $d(v_0,v_1)=d(v_1,v_2)=d(v_2,v_0)=1$ and point $p \in E$ obey $\sum_{i=0}^2 d(p,v_i)^2 \ge 1$ and $\sum_{i=0}^2 d(p,v_i) \ge \sqrt{3}$.
+\item In an arbitrary metric space $(X,d)$ with $d(v_i,v_j) \ge 1$, the triangle inequality guarantees only $\sum_{i=0}^2 d(p,v_i) \ge 3/2$ and $\sum_{i=0}^2 d(p,v_i)^2 \ge 3/4$. Both inequalities are attained with equality by the $4$-point metric tripod \texttt{Tripod4} ($d(v_i,v_j)=1$ for $i \ne j < 3$, $d(v_i,p)=1/2$), which is itself a complete \textup{CAT(0)} metric tree (so $\sum_{i=0}^2 d(p,v_i) \ge \sqrt{3}$ fails in arbitrary complete \textup{CAT(0)} spaces).
+\item In Liu--Zhou's $4$-party dummy-midpoint construction \cite{LZ26}, adjoining an auxiliary $\C^1$ party $M$ at the Euclidean midpoint of $(A, B)$ inside the $\Delta_3$ flat forces any star center $p$ to satisfy $g_{\mathrm{Euc}}(1,1,1) > 3/2$: if $d(p,A) = d(p,B) = d(p,C) = 1/2$, then $p$ is a metric midpoint of $A$ and $B$ ($d(A,p)+d(p,B)=1=d(A,B)$), so \textup{CAT(0)} midpoint uniqueness (\texttt{Corollary 3.4} of \cite{OAI26}) forces $p = M$, contradicting $d(M,C) = \sqrt{3}/2 \ne 1/2$.
+\end{enumerate}
+\end{proposition}
+
+In a stabilizer state on $(h,h,h)$ qudits, Theorem~\ref{thm:bfg} bounds the Euclidean price per $\log_2 p$ by $m_{AB}+m_{BC}+m_{CA}+\frac{3}{2}g \le \frac{3}{2}h$. Thus our \texttt{[T1]} separation $\sqrt{3} > 3/2$ acts as an obstruction showing that $3$-point \textup{CAT(0)} inequalities alone cannot beat $3/2$ (since \texttt{Tripod4} is itself a complete \textup{CAT(0)} metric tree attaining $3/2$). This motivates Liu--Zhou's $4$-party dummy-midpoint construction (\texttt{Theorem 3.1(2)} and \texttt{Corollary 3.4}), which establishes the strict positive margin $\exists \varepsilon > 0,\, g_{\mathrm{Euc}}(1,1,1) \ge 3/2 + \varepsilon$ used in Section~\ref{sec:zariski}.
+
+\section{[T1] Exact Rank, Extent, and Non-Stabilizer Witnesses}\label{sec:witnesses}
+
+We work with Van den Nest's quadratic-affine phase descriptions for qubit ($p=2$, $\Z/4\Z$ linear phases and $\F_2$ quadratic couplings) and qutrit ($p=3$, $\omega = e^{2\pi i/3}$ linear+quadratic phases on affine subspaces of $\F_3^n$) stabilizer states. For qutrits, let $X\ket{a} = \ket{a+1 \bmod 3}$ and $Z\ket{a} = \omega^a \ket{a}$ be the Weyl--Heisenberg shift and clock gates, $F_3\ket{y} = \frac{1}{\sqrt{3}}\sum_{x \in \F_3} \omega^{xy}\ket{x}$ the qutrit Fourier gate, and $\mathrm{SUM}_{1\to 2}\ket{a,b} = \ket{a,\, a+b \bmod 3}$ the two-qutrit controlled-sum gate; for qubits, write $\ket{+} = (\ket{0}+\ket{1})/\sqrt{2}$.
+
+\begin{theorem}[$\ket{W_3}$ Exact Rank and Phase Witnesses, \texttt{[T1]}]\label{thm:w3}
+Let $\ket{W_3} = \frac{1}{\sqrt{3}}(\ket{100} + \ket{010} + \ket{001})$. Then:
+\begin{enumerate}
+\item $\chi(\ket{W_3}) \le 2$ (strictly less than its product tensor rank $3$), via the exact entangled decomposition
+\[
+\ket{W_3} = \frac{1}{\sqrt{3}}\ket{001} + \sqrt{\frac{2}{3}}\left(\frac{\ket{01}+\ket{10}}{\sqrt{2}} \otimes \ket{0}\right).
+\]
+\item For every integer $m \ge 1$, $\big((3 + 4i)/5\big)^m \ne 1$ (proved by mod-$5$ Gaussian-integer induction: $(3+4i)^m = a_m + i b_m$ with $b_m \equiv 4 \pmod 5$).
+\end{enumerate}
+\end{theorem}
+
+For qutrits ($p=3$, $\omega = (-1+i\sqrt{3})/2$, $\xi = e^{2\pi i/9}$), we examine the canonical representatives of the four non-stabilizer single-qutrit Clifford orbits of Labib--Russo (\texttt{arXiv:2605.28586}):
+\[
+\begin{aligned}
+\ket{S_3} &= \frac{\ket{1} - \ket{2}}{\sqrt{2}}, &
+\ket{N_3} &= \frac{-\ket{0} + 2\ket{1} - \ket{2}}{\sqrt{6}}, \\
+\ket{H_3} &= \frac{(1+\sqrt{3})\ket{0} + \ket{1} + \ket{2}}{\sqrt{6 + 2\sqrt{3}}}, &
+\ket{T_3} &= \frac{\ket{0} + \xi\ket{1} + \bar{\xi}\ket{2}}{\sqrt{3}}.
+\end{aligned}
+\]
+
+\begin{theorem}[All Four Qutrit Orbits \& $\ket{S_3}^{\otimes 2}$ Non-Multiplicativity, \texttt{[T1]}]\label{thm:qutrit-t1}
+\leavevmode
+\begin{enumerate}
+\item \textbf{Exact Non-Stabilizer Certificates:} Over all $12$ single-qutrit stabilizer states $\sigma \in \mathrm{Stab}_1(3)$ and each $M \in \{S_3, N_3, H_3, T_3\}$, $|\braket{\sigma}{M}|^2 < 1$; hence $\ket{M} \notin \mathrm{Stab}_1(3)$. In particular, $\max_{\sigma \in \mathrm{Stab}_1(3)} |\braket{\sigma}{S_3}|^2 \le 1/2$.
+\item \textbf{Exact $2$-Term Decomposition (Labib--Russo \texttt{arXiv:2605.28586}):} Defining $\ket{\sigma_{\mathrm{diag}}} = (\ket{00} + \omega^2\ket{11} + \omega^2\ket{22})/\sqrt{3}$ and $\ket{\sigma_{\mathrm{anti}}} = (\ket{00} + \omega^2\ket{12} + \omega^2\ket{21})/\sqrt{3}$ in $\mathrm{Stab}_2(3)$,
+\[
+\ket{S_3}^{\otimes 2} = \frac{\sqrt{3}}{2}\omega\ket{\sigma_{\mathrm{diag}}} - \frac{\sqrt{3}}{2}\omega\ket{\sigma_{\mathrm{anti}}},
+\]
+establishing $\chi(\ket{S_3}^{\otimes 2}) \le 2$ and upper-bounding stabilizer extent $\xi(\ket{S_3}^{\otimes 2}) \le \left(\frac{\sqrt{3}}{2} + \frac{\sqrt{3}}{2}\right)^2 = 3$.
+\item \textbf{Strict Extent Non-Multiplicativity:} Every single-qutrit decomposition $\ket{S_3} = \sum_i c_i \ket{\sigma_i}$ obeys $\left(\sum_i |c_i|\right)^2 \ge 1 / \max_\sigma |\braket{\sigma}{S_3}|^2 \ge 2$, hence $\xi(\ket{S_3}^{\otimes 2}) \le 3 < 4 \le \xi(\ket{S_3})^2$.
+\item \textbf{Explicit Fourier Trap Check:} $F_3\ket{S_3} = i\ket{S_3}$; the amplitude at $\ket{0}$ remains zero.
+\item \textbf{Stabilizer Closure Under Basis Projection:} Both qubit and qutrit stabilizer states are closed under projecting any suffix register onto a computational-basis vector $\bra{y_0}$ (producing $0$ or a scalar multiple of a smaller stabilizer state). Consequently, fixing a nonzero coordinate $\braket{b}{M} \ne 0$ (such as $\ket{1}$ for $\ket{S_3}$ or $\ket{001}$ for $\ket{W_3}$, avoiding zero coordinates $\braket{0}{S_3}=0$) yields $\chi(\ket{M}^{\otimes m'}) \le \chi(\ket{M}^{\otimes m})$ for all $m' \le m$.
+\end{enumerate}
+\end{theorem}
+
+\section{[T3] Euclidean Star Bridge and Algebraic Zariski-Escape Proofs}\label{sec:zariski}
+
+Following OpenAI's Nov 24, 2026 preprint \cite{OAI26}, let $H_{\mathrm{Euc}}(T) := H(T; \Delta_3)$ denote the Euclidean spectral price (in bits) of a tripartite tensor $T$ placed on the unit-side equilateral triangle $\Delta_3$ (whose shared-label mean width is $W(\Delta_3) = 3/2$ by \texttt{Theorem 5.3}), and let
+\[
+F_{\mathrm{Euc}}(T) := 2^{H_{\mathrm{Euc}}(T) / (3/2)} \quad (T \ne 0), \qquad F_{\mathrm{Euc}}(0) := 0,
+\]
+be the associated spectral point normalized so that $F_{\mathrm{Euc}}(\Delta_3(2)) = 2$. In our Lean formalization, OpenAI's unformalized spectral axioms---\texttt{Theorem 1.1} \& \texttt{Theorem 5.3} (local scaling, zero-padding invariance, and tensor-power additivity of $H_{\mathrm{Euc}}$), \texttt{Eq.\ (2.3)} ($F_{\mathrm{Euc}}(\sum_i T_i) \le \sum_i F_{\mathrm{Euc}}(T_i)$), \texttt{Lemma 2.1} (Zariski closure of price sublevels $\{U : H_{\mathrm{Euc}}(U) \le B\}$), and \texttt{Theorem 3.1(2)} + \texttt{Corollary 3.4} ($\exists \varepsilon > 0,\, g_{\mathrm{Euc}}(1,1,1) \ge 3/2 + \varepsilon$)---are quarantined inside \texttt{EuclideanStarAxioms}, while local Clifford price invariance for prime-$p$ stabilizer states is quarantined inside \texttt{QuditBFGPlatform}.
+
+\begin{theorem}[Prime-Qudit Stabilizer Ceiling and Star Gap, \texttt{[T1]+[T3]}]\label{thm:star-gap}
+\leavevmode
+\begin{enumerate}
+\item Combining Theorem~\ref{thm:bfg} with \texttt{QuditBFGPlatform}, any $(n_A+n_B+n_C)$-qudit prime-$p$ stabilizer state satisfies $H_{\mathrm{Euc}}(\sigma) \le \frac{n_A+n_B+n_C}{2}\log_2 p$, and on balanced $(h,h,h)$ qudits $F_{\mathrm{Euc}}(\sigma) \le p^h$.
+\item Given any star-extension gap $\varepsilon > 0$, choose an integer $K \ge 1$ with $\frac{3}{2K} < \frac{\varepsilon}{2}$ by the Archimedean property, set $r = K p$, and take the minimal $h_0 \ge 1$ with $2^{r h_1} \le p^{h_0}$ (so $p^{K h_0} < 2^{(K+1) r h_1}$). Zero-padding $T_1^{\otimes r}$ into $(\C^{p^{h_0}})^{\otimes 3}$ constructs a nonzero tensor $T_{\star}$ with
+\[
+H_{\mathrm{Euc}}(T_{\star}) > \frac{3}{2} h_0 \log_2 p.
+\]
+\end{enumerate}
+\end{theorem}
+
+Consequently, whenever the union of finite-copy postselected Clifford+$\ket{M}$ gadgets ($c \ge 1$) is Zariski-dense in $(\C^{p^{h_0}})^{\otimes 3}$, \texttt{Lemma 2.1} forces at least one finite-copy gadget $T_0 = G_0(\ket{M}^{\otimes c_0})$ ($c_0 \ge 1$) to satisfy $H_{\mathrm{Euc}}(T_0) > \frac{3}{2}h_0 \log_2 p$, i.e., $\alpha = F_{\mathrm{Euc}}(T_0)/p^{h_0} > 1$. Combining tensor-power multiplicativity $F_{\mathrm{Euc}}(T_0^{\otimes M}) = \alpha^M p^{M h_0}$, our unconditional basis-projection monotonicity $\chi(\ket{M}^{\otimes M c_0}) \le \chi(\ket{M}^{\otimes m})$ for $M = \lfloor m / c_0 \rfloor$ (Theorem~\ref{thm:qutrit-t1}(5)), and ordinary-sum subadditivity (\texttt{Eq.\ (2.3)}) forces $\chi(\ket{M}^{\otimes m}) \ge p^{\Omega(m)}$.
+
+\subsection{Algebraic Zariski-Density Proofs for Each Orbit}
+
+We avoid finite numerical sampling loops and give exact algebraic Zariski-escape certificates via the Lie algebra $\mathfrak{sl}_p(\C)$ and infinite-order commutators, appealing to prime-qudit universality \cite{CAB12,SK17,NRS06}:
+
+\begin{proposition}[Postselected Clifford Zariski Density for $\ket{N_3}, \ket{H_3}, \ket{S_3}, \ket{T_3}, \ket{W_3}$]\label{prop:zariski}
+Using computational-basis state injection $\bigl(I \otimes \bra{0}\bigr)\mathrm{SUM}_{1 \to 2}^{-1}(\ket{\psi} \otimes \ket{M}) = \sum_a \psi_a M_a \ket{a} = D_M \ket{\psi}$ where $D_M = \operatorname{diag}(M_0,\dots,M_{p-1})$:
+\begin{enumerate}
+\item \textbf{Norrell $\ket{N_3}$ ($p=3$):} Shifting gives $X^2\ket{N_3} = \frac{1}{\sqrt{6}}(2\ket{0}-\ket{1}-\ket{2})$, injecting the non-unitary diagonal operator $D_{N_3'} = \operatorname{diag}(2, -1, -1)$ (up to scalar $1/\sqrt{6}$). Its square $D_{N_3'}^2 = \operatorname{diag}(4,1,1)$ generates $\{ \operatorname{diag}(4^k, 1, 1) : k \in \mathbb{N} \}$, whose Zariski closure contains the $1$-parameter torus $\{ \operatorname{diag}(t,1,1) : t \in \C^\times \}$ with tangent generator $H_0 = \operatorname{diag}(2/3, -1/3, -1/3) \in \mathfrak{sl}_3(\C)$. Conjugation by $X, F_3 \in \mathcal{C}_3$ produces $\{H_0, X H_0 X^\dagger, F_3 H_0 F_3^\dagger, F_3 X H_0 X^\dagger F_3^\dagger\}$, whose iterated commutators span all $8$ dimensions of $\mathfrak{sl}_3(\C)$. Hence postselected $\langle \mathcal{C}_3, D_{N_3'} \rangle$ is Zariski-dense in $\mathrm{PGL}_3(\C)$.
+
+\item \textbf{Hadamard $\ket{H_3}$ ($p=3$):} Directly $D_{H_3} \propto \operatorname{diag}(1+\sqrt{3}, 1, 1)$ with $1+\sqrt{3} > 1$, yielding the same algebraic torus $\{ \operatorname{diag}(t,1,1) : t \in \C^\times \}$ and full $\mathfrak{sl}_3(\C)$ span.
+
+\item \textbf{Strange $\ket{S_3}$ ($p=3$, resolving the Fourier trap):} Single-copy injection $D_{S_3} \propto \operatorname{diag}(0,1,-1)$ is singular and $F_3\ket{S_3} = i\ket{S_3}$ keeps amplitude $0$ at $\ket{0}$. Using \emph{two copies},
+\[
+(F_3 \otimes \bra{0})\,\mathrm{SUM}_{1\to 2}\bigl(\ket{S_3} \otimes \ket{S_3}\bigr)
+= F_3\Bigl(-\frac{1}{2}(\ket{1}+\ket{2})\Bigr)
+= -\frac{1}{2\sqrt{3}}(2\ket{0}-\ket{1}-\ket{2})
+= -\frac{1}{\sqrt{2}} X^2 \ket{N_3},
+\]
+which reduces identically to the $\ket{N_3}$ case and resolves Labib--Russo's $\ket{S_3}$ obstruction with the first exponential bound $\chi(\ket{S_3}^{\otimes m}) = 3^{\Omega(m)}$ (despite $\chi(\ket{S_3}^{\otimes 2}) = 2$).
+
+\item \textbf{Qutrit $\ket{T_3}$ ($p=3$):} Here $D_{T_3} = \operatorname{diag}(1,\xi,\bar{\xi})$ ($\xi = e^{2\pi i/9}$). The unitary commutator $U = [F_3, D_{T_3}] \in \mathrm{SU}(3)$ has eigenvalue $1$ and conjugate eigenvalues $e^{\pm i\phi}$, where $y = 2\cos\phi = (x^2+2x-2)/3$ (with $x = 2\cos(2\pi/9)$, $x^3 - 3x + 1 = 0$) satisfies the irreducible $\Q$-cubic
+\[
+3y^3 - 3y - 1 = 0.
+\]
+Its monic minimal polynomial $y^3 - y - 1/3$ has non-integer constant term, so $2\cos\phi = e^{i\phi} + e^{-i\phi}$ is not an algebraic integer; hence $e^{i\phi}$ cannot be a root of unity and $U$ has infinite order in $\mathrm{PSU}(3)$. Since the Clifford group $\mathcal{C}_3$ preserves no proper nontrivial connected Lie subgroup of $\mathrm{PSU}(3)$ \cite{NRS06,SK17}, $\overline{\langle \mathcal{C}_3, D_{T_3} \rangle} = \mathrm{PSU}(3)$, whose Zariski closure is $\mathrm{PGL}_3(\C)$.
+
+\item \textbf{Three-Qubit $\ket{W_3}$ ($p=2$):} Postselecting $(\bra{+}_1 \otimes \bra{+}_2 \otimes I_3)\ket{W_3} = \frac{\sqrt{5}}{\sqrt{12}} \cdot \frac{2\ket{0}+\ket{1}}{\sqrt{5}}$ injects the non-unitary qubit gate $D_{W_3} = \operatorname{diag}(2,1)$ generating $\{ \operatorname{diag}(t,1) : t \in \C^\times \}$ and (via $H, S$) all of $\mathfrak{sl}_2(\C)$ (consistent with Theorem~\ref{thm:w3}(2)'s irrational Bloch angle $(3+4i)/5$). Together with Clifford $\mathrm{SUM}$ / $\mathrm{CNOT}$ and ancilla linear-combination projections \cite{CAB12}, every multi-qudit tensor in $(\C^{p^{h_0}})^{\otimes 3}$ lies in the Zariski closure of the union of all finite-$c$-copy gadgets ($c \ge 1$). (Note that any fixed single copy budget $c_0$ yields only finitely many Clifford+postselection lines and cannot be Zariski-dense when $\dim \ge 2$, which is why the density hypothesis quantifies $1 \le c$ inside the gadget family.)
+\end{enumerate}
+\end{proposition}
+
+\begin{corollary}[Exponential Exact Stabilizer Rank Lower Bounds, \texttt{[T1]+[T3]}]\label{cor:exp}
+Under \texttt{EuclideanStarAxioms} and \texttt{QuditBFGPlatform}:
+\begin{itemize}
+\item $\chi(\ket{W_3}) = 2$, whereas $\chi(\ket{W_3}^{\otimes m}) = 2^{\Omega(m)}$.
+\item For every single-qutrit magic orbit $M \in \{S_3, N_3, H_3, T_3\}$, $\chi(\ket{M}^{\otimes m}) = 3^{\Omega(m)}$.
+\end{itemize}
+\end{corollary}
+
+\section{Lean 4 Verification Summary}\label{sec:lean}
+
+All seven Lean~4 files (six library modules plus the root audit entrypoint \texttt{QuditStabilizerRank.lean}) compile cleanly with zero warnings and zero \texttt{sorry} under Lean \texttt{v4.33.0-rc2} and Mathlib \texttt{51e6992}. Table~\ref{tab:lean-map} lists the exact correspondence between paper claims and verified Lean~4 declarations (matching all $45$ audited symbols in \texttt{AUDIT\_LOG.md}).
+
+\begin{table}[ht]
+\centering
+{\scriptsize
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.41\textwidth}>{\raggedright\arraybackslash}p{0.44\textwidth}l@{}}
+\toprule
+Result / Paper Claim & Lean 4 Declaration & Tier \\
+\midrule
+Even rank of alternating forms & \texttt{even\_finrank\_range\_of\_isAlt} & \texttt{[T1]} \\
+Equal tripartite GHZ multiplicity $g$ & \texttt{ghz\_counts\_eq} & \texttt{[T1]} \\
+BFG identities $S_X = m_{XY}+m_{XZ}+g$ & \texttt{entropy\_identities} & \texttt{[T1]} \\
+General-field \& prime-$p$ BFG bound & \texttt{tripartite\_bfg\_bound}, \texttt{tripartite\_bfg\_std\_zmod} & \texttt{[T1]} \\
+Euclidean vs.\ metric / \texttt{Tripod4} gap & \texttt{euclidean\_equilateral\_fermat\_torricelli}, \texttt{metric\_equilateral\_fermat\_torricelli}, \texttt{tripod4\_attains\_three\_halves}, \texttt{fermat\_torricelli\_gap} & \texttt{[T1]} \\
+$\chi(\ket{W_3}) \le 2$ \& $((3+4i)/5)^m \ne 1$ & \texttt{w3\_exact\_stab\_rank\_le\_two}, \texttt{w3\_non\_root\_of\_unity} & \texttt{[T1]} \\
+$F_3\ket{S_3} = i\ket{S_3}$ trap check & \texttt{fourier3\_S3\_eq} & \texttt{[T1]} \\
+$\chi(\ket{S_3}^{\otimes 2}) \le 2$ \& extent $3 < 4$ & \texttt{s3\_sq\_exact\_stab\_rank\_le\_two}, \texttt{s3\_max\_stab\_overlap\_le\_half}, \texttt{s3\_extent\_strict\_non\_multiplicative} & \texttt{[T1]} \\
+Qutrit non-stabilizer proofs & \texttt{s3\_not\_stabilizer}, \texttt{n3\_not\_stabilizer}, \texttt{h3\_not\_stabilizer}, \texttt{t3\_not\_stabilizer} & \texttt{[T1]} \\
+Nonzero witnesses \& suffix projection & \texttt{w3\_nonzero\_entry}, \texttt{s3\_nonzero\_entry}, \texttt{n3\_nonzero\_entry}, \texttt{h3\_nonzero\_entry}, \texttt{t3\_nonzero\_entry}, \texttt{isQubitStabilizer\_proj\_suffix}, \texttt{isQutritStabilizer\_proj\_suffix}, \texttt{quditTensorPow\_proj\_decomp} & \texttt{[T1]} \\
+Star gap on prime dim $p^{h_0}$ & \texttt{bfg\_price\_ceiling}, \texttt{bfg\_F\_Euc\_balanced\_ceiling}, \texttt{star\_gap\_exceeds\_stabilizer\_ceiling} & \texttt{[T1]+[T3]} \\
+Prime-qudit $\chi(\ket{M}^{\otimes m}) \ge p^{cm}$ & \texttt{exact\_stab\_rank\_exp\_lower\_bound} & \texttt{[T1]+[T3]} \\
+Orbit lower bounds ($\ket{W_3}$, 4 qutrit) & \texttt{w3\_exact\_stab\_rank\_exp\_lower\_bound}, \texttt{s3\_exact\_stab\_rank\_exp\_lower\_bound}, \texttt{n3\_exact\_stab\_rank\_exp\_lower\_bound}, \texttt{h3\_exact\_stab\_rank\_exp\_lower\_bound}, \texttt{t3\_exact\_stab\_rank\_exp\_lower\_bound} & \texttt{[T1]+[T3]} \\
+\bottomrule
+\end{tabular}
+}
+\caption{Exact correspondence between paper results and verified Lean~4 declarations.}
+\label{tab:lean-map}
+\end{table}
+
+\begin{thebibliography}{9}
+\bibitem{OAI26} OpenAI, \emph{Euclidean geometry in the asymptotic spectrum of tensors}, Preprint, November 24, 2026.
+\bibitem{LZ26} Y.~Liu and H.~Zhou, \emph{An exponential lower bound on the exact stabilizer rank}, \texttt{hexagon:2611.01073v1}, November 2026.
+\bibitem{LR26} F.~Labib and V.~Russo, \emph{Stabilizer rank bounds for magic-state orbits} (\texttt{stabrank}), \texttt{arXiv:2605.28586}, May 2026.
+\bibitem{BFG06} S.~Bravyi, D.~Fattal, and D.~Gottesman, \emph{GHZ extraction yield for multipartite stabilizer states}, J.\ Math.\ Phys.\ \textbf{47}, 062106 (2006).
+\bibitem{CAB12} E.~T.~Campbell, H.~Anwar, and D.~E.~Browne, \emph{Magic-state distillation in all prime dimensions using quantum Reed--Muller codes}, Phys.\ Rev.\ X \textbf{2}, 041021 (2012).
+\bibitem{SK17} A.~Sawicki and K.~Karnas, \emph{Universality of single-qudit gates}, Ann.\ Henri Poincar\'e \textbf{18}, 3515--3552 (2017).
+\bibitem{NRS06} G.~Nebe, E.~M.~Rains, and N.~J.~A.~Sloane, \emph{Self-Dual Codes and Invariant Theory}, Springer, 2006.
+\end{thebibliography}
+
+\end{document}
